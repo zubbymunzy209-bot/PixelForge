@@ -1,0 +1,270 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes scan-sweep {
+  0% { top: -7rem; opacity: 0.55; }
+  6% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { top: calc(100% - 7rem); opacity: 0.55; }
+}
+
+.scan-sweep {
+  animation: scan-sweep 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+  will-change: top, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-sweep {
+    animation: none;
+    opacity: 0.7;
+    top: calc(50% - 3.5rem);
+  }
+}
+
+/* Image Scanning animation */
+.scanning::after {
+  content: "";
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 5px;
+  height: 100%;
+  background-image: linear-gradient(
+    to right,
+    rgba(19, 161, 14, 0.2),
+    /* Darker matrix green with full transparency */ rgba(19, 161, 14, 0.8)
+      /* The same green with 80% opacity */
+  );
+  animation: scanning 3s ease-in-out infinite;
+}
+
+@keyframes scanning {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(340px);
+  }
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+
+    --radius: 0.5rem;
+  }
+  
+  html {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .dark body,
+  body.dark {
+    background-color: hsl(240 6% 5%);
+  }
+
+  .dark div[role="presentation"],
+  div[role="presentation"].dark {
+    background-color: hsl(240 5% 8%) !important;
+  }
+
+  iframe[srcdoc] {
+    background-color: white !important; 
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    /* PixelForge charcoal palette */
+    --background: 240 6% 5%;
+    --foreground: 240 5% 94%;
+
+    --card: 240 5% 8%;
+    --card-foreground: 240 5% 94%;
+
+    --popover: 240 5% 8%;
+    --popover-foreground: 240 5% 94%;
+
+    --primary: 240 5% 94%;
+    --primary-foreground: 240 6% 8%;
+
+    --secondary: 240 4% 14%;
+    --secondary-foreground: 240 5% 94%;
+
+    --muted: 240 4% 14%;
+    --muted-foreground: 240 5% 62%;
+
+    --accent: 240 4% 16%;
+    --accent-foreground: 240 5% 94%;
+
+    --destructive: 0 62% 42%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 240 4% 17%;
+    --input: 240 4% 17%;
+    --ring: 27 55% 56%;
+  }
+}
+
+.sidebar-scrollbar-stable {
+  scrollbar-gutter: stable;
+}
+
+.active-step-shimmer {
+  background: linear-gradient(
+    90deg,
+    #374151 0%,
+    #374151 27%,
+    #6b7280 29%,
+    #f3f4f6 30%,
+    #6b7280 31%,
+    #374151 33%,
+    #374151 67%,
+    #6b7280 69%,
+    #f3f4f6 70%,
+    #6b7280 71%,
+    #374151 73%,
+    #374151 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: searchlight 5.5s linear infinite;
+}
+
+:is(.dark) .active-step-shimmer {
+  background: linear-gradient(
+    90deg,
+    #94a3b8 0%,
+    #94a3b8 27%,
+    #cbd5e1 29%,
+    #ffffff 30%,
+    #cbd5e1 31%,
+    #94a3b8 33%,
+    #94a3b8 67%,
+    #cbd5e1 69%,
+    #ffffff 70%,
+    #cbd5e1 71%,
+    #94a3b8 73%,
+    #94a3b8 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: searchlight 5.5s linear infinite;
+}
+
+/* Working indicator background motion */
+.working-indicator-bg {
+  background: linear-gradient(
+    90deg,
+    #f5f3ff 0%,
+    #ffffff 45%,
+    #ede9fe 55%,
+    #ffffff 100%
+  );
+  background-size: 220% 100%;
+  animation: workingGradientSlide 4s ease-in-out infinite;
+}
+
+:is(.dark) .working-indicator-bg {
+  background: linear-gradient(
+    90deg,
+    rgba(76, 29, 149, 0.2) 0%,
+    rgba(24, 24, 27, 1) 45%,
+    rgba(76, 29, 149, 0.28) 55%,
+    rgba(24, 24, 27, 1) 100%
+  );
+  background-size: 220% 100%;
+}
+
+@keyframes workingGradientSlide {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes searchlight {
+  0% {
+    background-position: 140% center;
+  }
+  100% {
+    background-position: -40% center;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html, body, #root {
+    @apply h-full;
+  }
+  body {
+    @apply bg-background text-foreground m-0;
+  }
+}
+
+
+/* PixelForge utilities */
+.pf-glass {
+  background: hsl(240 5% 10% / 0.6);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid hsl(0 0% 100% / 0.07);
+}
+
+.pf-hairline {
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.05);
+}
+
+.pf-fade-in {
+  animation: pf-fade-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes pf-fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-fade-in { animation: none; }
+}
