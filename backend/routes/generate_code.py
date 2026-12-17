@@ -2,6 +2,7 @@ import asyncio
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from abc import ABC, abstractmethod
 import traceback
 from typing import Callable, Awaitable
@@ -87,6 +88,48 @@ from ws.constants import APP_ERROR_WEB_SOCKET_CODE  # type: ignore
 
 
 router = APIRouter()
+
+
+def _rate_limit_message(error: openai.RateLimitError) -> str:
+    """Return a provider-aware rate-limit message with the reset time when supplied."""
+    reset_value = None
+    response = getattr(error, "response", None)
+    headers = getattr(response, "headers", {}) or {}
+    reset_value = headers.get("x-ratelimit-reset") or headers.get("X-RateLimit-Reset")
+
+    # OpenRouter also includes its reset timestamp in the structured error body.
+    body = getattr(error, "body", None)
+    if not reset_value and isinstance(body, dict):
+        error_body = body.get("error", body)
+        metadata = error_body.get("metadata", {}) if isinstance(error_body, dict) else {}
+        body_headers = metadata.get("headers", {}) if isinstance(metadata, dict) else {}
+        if isinstance(body_headers, dict):
+            reset_value = body_headers.get("X-RateLimit-Reset") or body_headers.get("x-ratelimit-reset")
+
+    provider = "OpenRouter" if OPENROUTER_API_KEY else "API provider"
+    if reset_value is not None:
+        try:
+            reset_epoch = float(reset_value)
+            if reset_epoch > 10_000_000_000:  # OpenRouter supplies milliseconds.
+                reset_epoch /= 1000
+            reset_at = datetime.fromtimestamp(reset_epoch, tz=ZoneInfo("Africa/Lagos"))
+            hour = reset_at.hour % 12 or 12
+            meridiem = "AM" if reset_at.hour < 12 else "PM"
+            reset_label = (
+                f"{hour}:{reset_at.minute:02d} {meridiem} WAT "
+                f"on {reset_at.strftime('%b')} {reset_at.day}"
+            )
+            return (
+                f"{provider} rate limit reached. Your limit resets at {reset_label}. "
+                "Please try again after that time."
+            )
+        except (TypeError, ValueError, OverflowError, OSError):
+            pass
+
+    return (
+        f"{provider} rate limit reached. Please wait for your provider's limit to reset, "
+        "then try again."
+    )
 
 
 @dataclass
@@ -724,9 +767,7 @@ class AgenticGenerationStage:
             return ""
         except openai.RateLimitError as e:
             print(f"[VARIANT {index + 1}] OpenAI Rate limit exceeded", e)
-            error_message = (
-                "OpenAI error - 'You exceeded your current quota, please check your plan and billing details.'"
-            )
+            error_message = _rate_limit_message(e)
             await self.send_message("variantError", error_message, index, None, None)
             return ""
         except Exception as e:
