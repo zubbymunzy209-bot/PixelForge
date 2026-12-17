@@ -22,6 +22,7 @@ from config import (
     NUM_VARIANTS_VIDEO,
     OPENAI_API_KEY,
     OPENAI_BASE_URL,
+    OPENROUTER_API_KEY,
     REPLICATE_API_KEY,
 )
 from custom_types import InputMode
@@ -307,6 +308,10 @@ class ParameterExtractionStage:
         openai_api_key = self._get_from_settings_dialog_or_env(
             params, "openAiApiKey", OPENAI_API_KEY
         )
+        # A server-configured OpenRouter key takes precedence over any
+        # browser-stored OpenAI key. The OpenRouter secret stays server-side.
+        if OPENROUTER_API_KEY:
+            openai_api_key = OPENROUTER_API_KEY
 
         # If neither is provided, we throw an error later only if Claude is used.
         anthropic_api_key = self._get_from_settings_dialog_or_env(
@@ -320,8 +325,9 @@ class ParameterExtractionStage:
         )
 
         # Base URL for OpenAI API
-        openai_base_url: str | None = None
-        # Disable user-specified OpenAI Base URL in prod
+        # In production, use only the trusted server-configured endpoint.
+        # Local development may still override it from the settings dialog.
+        openai_base_url: str | None = OPENAI_BASE_URL if IS_PROD else None
         if not IS_PROD:
             openai_base_url = self._get_from_settings_dialog_or_env(
                 params, "openAiBaseURL", OPENAI_BASE_URL
@@ -493,8 +499,13 @@ class ModelSelectionStage:
                 )
             return list(VIDEO_VARIANT_MODELS)
 
+        # When OpenRouter is configured, route every non-video generation
+        # variant through the OpenAI-compatible client. Keep video mode on
+        # Gemini because its dedicated video pipeline requires Gemini.
+        if OPENROUTER_API_KEY:
+            models = list(OPENAI_ONLY_MODELS)
         # Define models based on available API keys
-        if gemini_api_key and anthropic_api_key and openai_api_key:
+        elif gemini_api_key and anthropic_api_key and openai_api_key:
             if input_mode == "text" and generation_type == "create":
                 models = list(ALL_KEYS_MODELS_TEXT_CREATE)
             elif generation_type == "update":

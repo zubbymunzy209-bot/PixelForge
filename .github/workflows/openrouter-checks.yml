@@ -1,0 +1,26 @@
+name: OpenRouter routing checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/openrouter-checks.yml"
+
+jobs:
+  backend-routing-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Poetry
+        run: pip install poetry==2.4.1
+      - name: Install backend dependencies
+        run: poetry install --no-interaction --with dev
+      - name: Test OpenRouter model routing
+        run: poetry run pytest -q tests/test_openrouter_routing.py
