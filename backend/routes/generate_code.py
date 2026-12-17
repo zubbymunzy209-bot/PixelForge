@@ -324,11 +324,13 @@ class ParameterExtractionStage:
             params, "replicateApiKey", REPLICATE_API_KEY
         )
 
-        # Base URL for OpenAI API
-        # In production, use only the trusted server-configured endpoint.
-        # Local development may still override it from the settings dialog.
-        openai_base_url: str | None = OPENAI_BASE_URL if IS_PROD else None
-        if not IS_PROD:
+        # OpenRouter must always use its server-configured endpoint, even when
+        # IS_PROD is unset. Never let a browser-provided URL override it.
+        if OPENROUTER_API_KEY:
+            openai_base_url: str | None = OPENAI_BASE_URL
+        elif IS_PROD:
+            openai_base_url = OPENAI_BASE_URL
+        else:
             openai_base_url = self._get_from_settings_dialog_or_env(
                 params, "openAiBaseURL", OPENAI_BASE_URL
             )
@@ -455,7 +457,7 @@ class ModelSelectionStage:
     ) -> List[Llm]:
         """Select appropriate models based on available API keys"""
         try:
-            num_variants = 2 if generation_type == "update" else NUM_VARIANTS
+            num_variants = NUM_VARIANTS
             variant_models = self._get_variant_models(
                 generation_type,
                 input_mode,
@@ -794,14 +796,11 @@ class StatusBroadcastMiddleware(Middleware):
     async def process(
         self, context: PipelineContext, next_func: Callable[[], Awaitable[None]]
     ) -> None:
-        # Determine variant count based on input mode and generation type.
-        # Edit/update flows use two variants to keep latency and cost down.
+        # Keep normal create/update requests to one variant; video retains its
+        # dedicated two-variant comparison flow.
         assert context.extracted_params is not None
         is_video_mode = context.extracted_params.input_mode == "video"
-        is_update = context.extracted_params.generation_type == "update"
-        num_variants = (
-            NUM_VARIANTS_VIDEO if is_video_mode else 2 if is_update else NUM_VARIANTS
-        )
+        num_variants = NUM_VARIANTS_VIDEO if is_video_mode else NUM_VARIANTS
 
         # Tell frontend how many variants we're using
         await context.send_message("variantCount", str(num_variants), 0)
