@@ -499,8 +499,13 @@ class ModelSelectionStage:
                 )
             return list(VIDEO_VARIANT_MODELS)
 
+        # When OpenRouter is configured, route every non-video generation
+        # variant through the OpenAI-compatible client. Keep video mode on
+        # Gemini because its dedicated video pipeline requires Gemini.
+        if OPENROUTER_API_KEY:
+            models = list(OPENAI_ONLY_MODELS)
         # Define models based on available API keys
-        if gemini_api_key and anthropic_api_key and openai_api_key:
+        elif gemini_api_key and anthropic_api_key and openai_api_key:
             if input_mode == "text" and generation_type == "create":
                 models = list(ALL_KEYS_MODELS_TEXT_CREATE)
             elif generation_type == "update":
