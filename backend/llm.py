@@ -1,4 +1,5 @@
 from enum import Enum
+import os
 from typing import TypedDict
 
 
@@ -186,8 +187,15 @@ OPENAI_MODEL_CONFIG: dict[Llm, dict[str, str]] = {
 
 
 def get_openai_api_name(model: Llm) -> str:
+    # Reuse the OpenAI-compatible model slots for OpenRouter when configured.
+    # Its free router chooses a model that supports the request features.
+    if os.environ.get("OPENROUTER_API_KEY"):
+        return "openrouter/free"
     return OPENAI_MODEL_CONFIG[model]["api_name"]
 
 
 def get_openai_reasoning_effort(model: Llm) -> str | None:
+    # The routed model is dynamic, so do not send a GPT-specific effort value.
+    if os.environ.get("OPENROUTER_API_KEY"):
+        return None
     return OPENAI_MODEL_CONFIG.get(model, {}).get("reasoning_effort")
