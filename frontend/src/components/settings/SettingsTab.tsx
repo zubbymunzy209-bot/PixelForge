@@ -26,7 +26,7 @@ function SettingsTab({ settings, setSettings, appTheme, setAppTheme }: Props) {
   >(null);
 
   const [serverProviders, setServerProviders] = useState<Record<
-    "openai" | "anthropic" | "gemini" | "replicate",
+    "openai" | "openrouter" | "anthropic" | "gemini" | "replicate",
     boolean
   > | null>(null);
   const [backendReachable, setBackendReachable] = useState<boolean | null>(null);
@@ -40,6 +40,7 @@ function SettingsTab({ settings, setSettings, appTheme, setAppTheme }: Props) {
         setBackendReachable(true);
         setServerProviders({
           openai: !!data.openai,
+          openrouter: !!data.openrouter,
           anthropic: !!data.anthropic,
           gemini: !!data.gemini,
           replicate: !!data.replicate,
@@ -131,6 +132,7 @@ function SettingsTab({ settings, setSettings, appTheme, setAppTheme }: Props) {
               {(
                 [
                   ["openai", "OpenAI"],
+                  ["openrouter", "OpenRouter (free models)"],
                   ["anthropic", "Anthropic"],
                   ["gemini", "Google Gemini"],
                   ["replicate", "Replicate (images)"],
