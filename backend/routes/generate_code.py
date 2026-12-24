@@ -500,7 +500,9 @@ class ModelSelectionStage:
     ) -> List[Llm]:
         """Select appropriate models based on available API keys"""
         try:
-            num_variants = NUM_VARIANTS
+            # Create keeps the configured comparison count (four by default).
+            # Update intentionally uses two fast edit variants, independent of that default.
+            num_variants = 2 if generation_type == "update" else NUM_VARIANTS
             variant_models = self._get_variant_models(
                 generation_type,
                 input_mode,
@@ -841,7 +843,12 @@ class StatusBroadcastMiddleware(Middleware):
         # dedicated two-variant comparison flow.
         assert context.extracted_params is not None
         is_video_mode = context.extracted_params.input_mode == "video"
-        num_variants = NUM_VARIANTS_VIDEO if is_video_mode else NUM_VARIANTS
+        is_update_mode = context.extracted_params.generation_type == "update"
+        num_variants = (
+            NUM_VARIANTS_VIDEO
+            if is_video_mode
+            else 2 if is_update_mode else NUM_VARIANTS
+        )
 
         # Tell frontend how many variants we're using
         await context.send_message("variantCount", str(num_variants), 0)

@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from PIL import Image
 
-from openai import AsyncOpenAI
+from openai import APIStatusError, AsyncOpenAI
 from openai.types.chat import ChatCompletionMessageParam
 
 from agent.providers.base import (
@@ -541,7 +541,27 @@ class OpenAIProviderSession(ProviderSession):
             self._recorder.record_llm_request("openai", model_name, params)
 
         state = OpenAIResponsesParseState()
-        stream = await self._client.responses.create(**params)  # type: ignore
+        # OpenRouter can temporarily fail before a stream is created when its
+        # upstream safety-screening service is unavailable. Retry this exact
+        # transient 503 once; do not retry refusals, quota errors, or other
+        # provider failures.
+        try:
+            stream = await self._client.responses.create(**params)  # type: ignore
+        except APIStatusError as error:
+            error_text = str(error).lower()
+            is_transient_screening_error = (
+                error.status_code == 503
+                and "content safety screening is temporarily unavailable" in error_text
+            )
+            if not is_transient_screening_error:
+                raise
+            print(
+                "[OPENROUTER] Safety screening temporarily unavailable; "
+                "retrying this variant once."
+            )
+            await asyncio.sleep(1.5)
+            stream = await self._client.responses.create(**params)  # type: ignore
+
         async for event in stream:  # type: ignore
             await parse_event(event, state, on_event)
 
